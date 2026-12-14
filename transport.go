@@ -171,6 +171,8 @@ var errorTable = []struct {
 	{http.StatusUnprocessableEntity, "operation_not_supported", CodeOperationNotSupported},
 	{http.StatusUnprocessableEntity, "gateway_rejected", CodeGatewayRejected},
 	{http.StatusUnprocessableEntity, "validation_error", CodeValidation},
+	{http.StatusUnprocessableEntity, "currency_required", CodeValidation},
+	{http.StatusUnprocessableEntity, "currency_not_available", CodeValidation},
 	{http.StatusBadGateway, "", CodeGatewayRejected},
 	{http.StatusServiceUnavailable, "reservation_cleanup_pending", CodeReservationCleanupPending},
 }

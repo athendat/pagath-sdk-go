@@ -9,7 +9,7 @@ import (
 
 func testGateway() map[string]any {
 	return map[string]any{
-		"gateway": "transfermovil", "displayName": "Transfermóvil", "currency": "CUP",
+		"gateway": "transfermovil", "displayName": "Transfermóvil", "currencies": []any{"CUP", "USD"},
 		"capabilities": map[string]any{"refunds": true, "refundNotices": true, "requiresCompletion": false, "payerReturns": "none"},
 		"gatewayData": []any{
 			map[string]any{"name": "phone", "type": "phone", "required": true},
@@ -40,7 +40,7 @@ func TestGatewaysListReturnsTheGatewaysInTheOrderOfTheAnswer(t *testing.T) {
 		t.Fatalf("got %d gateways, want 2", len(gateways))
 	}
 	first := gateways[0]
-	if first.Gateway != "transfermovil" || first.DisplayName != "Transfermóvil" || first.Currency != "CUP" {
+	if first.Gateway != "transfermovil" || first.DisplayName != "Transfermóvil" || len(first.Currencies) != 2 || first.Currencies[0] != "CUP" || first.Currencies[1] != "USD" {
 		t.Fatalf("first gateway %+v", first)
 	}
 	if !first.Capabilities.Refunds || !first.Capabilities.RefundNotices || first.Capabilities.RequiresCompletion ||
@@ -107,9 +107,9 @@ func TestUnreadableGatewayListIsUnreadableResourceWithoutOperation(t *testing.T)
 		"entry null":            gatewayList(nil),
 		"missing capabilities":  gatewayList(withoutCapabilities),
 		"null capabilities":     gatewayList(nullCapabilities),
-		"numeric currency": gatewayList(func() map[string]any {
+		"numeric currencies": gatewayList(func() map[string]any {
 			gateway := testGateway()
-			gateway["currency"] = 840
+			gateway["currencies"] = []any{840}
 			return gateway
 		}()),
 	}

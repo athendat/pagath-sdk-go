@@ -23,7 +23,7 @@ func paymentBody(mutate func(map[string]any)) []byte {
 	body := map[string]any{
 		"schemaVersion": "v1", "eventId": "evt-1", "eventType": "payment.succeeded", "timestamp": "2026-11-16T12:00:00Z",
 		"data": map[string]any{
-			"orderId": "o-1", "reference": "R1", "webhookTarget": "shop", "gateway": "g", "amount": json.Number("1250.50"),
+			"orderId": "o-1", "reference": "R1", "gateway": "g", "amount": json.Number("1250.50"),
 			"currency": "CUP", "paymentStatus": "paid",
 		},
 	}
@@ -84,7 +84,7 @@ func TestWebhookVerifierReadsAPaymentEvent(t *testing.T) {
 		t.Fatalf("envelope %+v", payment.WebhookEnvelope)
 	}
 	data := payment.Data
-	if data.OrderID != "o-1" || data.Reference != "R1" || data.WebhookTarget != "shop" || data.Gateway != "g" ||
+	if data.OrderID != "o-1" || data.Reference != "R1" || data.Gateway != "g" ||
 		data.Amount.String() != "1250.50" || data.Currency != "CUP" || data.PaymentStatus != pagath.PaymentStatusPaid {
 		t.Fatalf("data %+v", data)
 	}

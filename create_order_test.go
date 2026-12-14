@@ -73,18 +73,32 @@ func TestCreateReportsEachSuccessStatusAsItsOutcome(t *testing.T) {
 	}
 }
 
-func TestCreateSendsDescriptionAndWebhookTargetWhenSet(t *testing.T) {
+func TestCreateSendsDescriptionAndWebhookURLWhenSet(t *testing.T) {
 	fake := newFake(createdReply(201, ""))
 	request := pagath.CreateOrderRequest{
 		Reference: "R1", Amount: pagath.MustParseAmount("1"), Gateway: "g",
-		Description: "Pago de factura", WebhookTarget: "bills",
+		Description: "Pago de factura", WebhookURL: "https://shop.example/hooks",
 	}
 	if _, err := fake.client(t).Orders.Create(context.Background(), request); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	want := `{"gateway":"g","reference":"R1","amount":1,"description":"Pago de factura","webhookTarget":"bills"}`
+	want := `{"gateway":"g","reference":"R1","amount":1,"description":"Pago de factura","webhookUrl":"https://shop.example/hooks"}`
 	if got := fake.sent()[0].Body; got != want {
 		t.Fatalf("body %s, want %s", got, want)
+	}
+}
+
+func TestCreateOmitsTheWebhookURLWhenNotSetAndReturnsTheOneOfTheOrder(t *testing.T) {
+	fake := newFake(createdReply(201, ""))
+	result, err := fake.client(t).Orders.Create(context.Background(), createRequest())
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if got := fake.sent()[0].Body; strings.Contains(got, "webhookUrl") {
+		t.Fatalf("body %s must not carry webhookUrl", got)
+	}
+	if result.Resource.WebhookURL != "https://app.test/hooks" {
+		t.Fatalf("WebhookURL %q", result.Resource.WebhookURL)
 	}
 }
 
@@ -154,6 +168,8 @@ func TestCreateConvertsProblemDetailsToTheirCodes(t *testing.T) {
 		{422, "gateway_rejected", pagath.CodeGatewayRejected},
 		{422, "validation_error", pagath.CodeValidation},
 		{422, "operation_not_supported", pagath.CodeOperationNotSupported},
+		{422, "currency_required", pagath.CodeValidation},
+		{422, "currency_not_available", pagath.CodeValidation},
 		{409, "conflict", pagath.CodeConflict},
 		{503, "reservation_cleanup_pending", pagath.CodeReservationCleanupPending},
 	}
@@ -164,6 +180,26 @@ func TestCreateConvertsProblemDetailsToTheirCodes(t *testing.T) {
 		if failure.Status != c.status || failure.Problem.Code != c.code {
 			t.Fatalf("%s: %+v", c.code, failure)
 		}
+	}
+}
+
+func TestCreateKeepsAnUnknown422CodeAsAnAPIError(t *testing.T) {
+	fake := newFake(problemReply(422, "some_future_code"))
+	_, err := fake.client(t).Orders.Create(context.Background(), createRequest())
+	failure := pagathError(t, err, pagath.CodeAPIError)
+	if failure.Problem.Code != "some_future_code" || errors.Is(err, pagath.ErrValidation) {
+		t.Fatalf("%+v", failure)
+	}
+}
+
+func TestCreateSendsTheCurrencyWhenSet(t *testing.T) {
+	fake := newFake(createdReply(201, ""))
+	request := pagath.CreateOrderRequest{Reference: "R1", Amount: pagath.MustParseAmount("1"), Gateway: "g", Currency: "USD"}
+	if _, err := fake.client(t).Orders.Create(context.Background(), request); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if got, want := fake.sent()[0].Body, `{"gateway":"g","reference":"R1","amount":1,"currency":"USD"}`; got != want {
+		t.Fatalf("body %s, want %s", got, want)
 	}
 }
 

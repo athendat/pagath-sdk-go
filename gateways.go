@@ -46,8 +46,9 @@ type AvailableGateway struct {
 	Gateway string
 	// DisplayName is the name to show to the payer.
 	DisplayName string
-	// Currency is the currency of the linked account.
-	Currency string
+	// Currencies are the currencies the application can charge in with this gateway, one per
+	// linked account; send one of them as [CreateOrderRequest.Currency].
+	Currencies []string
 	// Capabilities is what the gateway supports.
 	Capabilities GatewayCapabilities
 	// GatewayData lists the fields of gatewayData the gateway accepts, in the order of the answer.
@@ -80,7 +81,7 @@ type gatewayListWire struct {
 type availableGatewayWire struct {
 	Gateway      *string                `json:"gateway"`
 	DisplayName  *string                `json:"displayName"`
-	Currency     *string                `json:"currency"`
+	Currencies   *[]string              `json:"currencies"`
 	Capabilities *gatewayCapabilityWire `json:"capabilities"`
 	GatewayData  *[]gatewayDataWire     `json:"gatewayData"`
 }
@@ -111,6 +112,9 @@ func readGateways(body []byte) (*[]AvailableGateway, error) {
 		if entry.Capabilities == nil {
 			return nil, errors.New("every gateway must be an object with its capabilities")
 		}
+		if entry.Currencies == nil {
+			return nil, errors.New("every gateway must list its currencies")
+		}
 		payerReturns := PayerReturnsNone
 		if entry.Capabilities.PayerReturns != nil {
 			payerReturns = PayerReturns(*entry.Capabilities.PayerReturns)
@@ -124,7 +128,7 @@ func readGateways(body []byte) (*[]AvailableGateway, error) {
 			gatewayData = append(gatewayData, GatewayDataField{Name: optionalString(field.Name), Type: optionalString(field.Type), Required: field.Required})
 		}
 		gateways = append(gateways, AvailableGateway{
-			Gateway: optionalString(entry.Gateway), DisplayName: optionalString(entry.DisplayName), Currency: optionalString(entry.Currency),
+			Gateway: optionalString(entry.Gateway), DisplayName: optionalString(entry.DisplayName), Currencies: *entry.Currencies,
 			Capabilities: GatewayCapabilities{
 				Refunds: entry.Capabilities.Refunds, RefundNotices: entry.Capabilities.RefundNotices,
 				RequiresCompletion: entry.Capabilities.RequiresCompletion, PayerReturns: payerReturns,

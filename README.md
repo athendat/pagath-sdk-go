@@ -11,7 +11,7 @@ Cliente de servidor para la API de pagos de Pagath: crea órdenes de pago y devo
 ## Instalación
 
 ```sh
-go get github.com/athendat/pagath-sdk-go@v0.1.0
+go get github.com/athendat/pagath-sdk-go@v0.2.0
 ```
 
 ```go
@@ -67,9 +67,12 @@ func main() {
 	// 2. Guarda tu número de orden antes de enviar. Importe mínimo en sandbox: 1.00.
 	const reference = "ORD-184"
 	request := pagath.CreateOrderRequest{
-		Gateway:   gateway.Gateway,
-		Reference: reference,
-		Amount:    pagath.MustParseAmount("1.00"),
+		Gateway:    gateway.Gateway,
+		Reference:  reference,
+		Amount:     pagath.MustParseAmount("1.00"),
+		// Opcional: webhook propio de esta orden en lugar del de la aplicación. Vacío, no se envía.
+		// El SDK no la valida; Pagath la rechaza con un error de validación si no es válida.
+		WebhookURL: "https://tienda.example/pagath/webhook",
 	}
 	if len(gateway.GatewayData) > 0 { // Envía GatewayData solo si la pasarela lo declara.
 		request.GatewayData = map[string]string{"phone": os.Getenv("PAGATH_PHONE")}
@@ -113,6 +116,21 @@ Las operaciones que cambian estado (`Orders.Create`, `Orders.Complete`, `Orders.
 | `pagath.Accepted` | 202 | Pagath aceptó la operación, pero no la ha terminado. No es un error: consulta el recurso hasta que se asiente. |
 
 Las consultas (`Get`, `GetByReference`, `Gateways.List`) devuelven el recurso directamente.
+
+## Monedas
+
+Si la aplicación tiene cuentas en varias monedas en una pasarela, elige la moneda de cada orden. `gateway.Currencies` lista las monedas disponibles de cada pasarela; envía una de ellas como `Currency` en `CreateOrderRequest`. Si la dejas vacía, el SDK no la envía, y Pagath responde `422 currency_required` cuando hace falta indicarla. El SDK no valida ni normaliza la moneda.
+
+```go
+request := pagath.CreateOrderRequest{
+	Gateway:   "transfermovil",
+	Reference: "ORD-186",
+	Amount:    pagath.MustParseAmount("5.00"),
+	Currency:  "USD", // Una de gateway.Currencies.
+}
+```
+
+> **Cambio en 0.2.0:** `AvailableGateway.Currency` se retira y se sustituye por `AvailableGateway.Currencies`, una lista. Ver las notas de versión.
 
 ## Recibir webhooks
 
@@ -180,7 +198,7 @@ Todo error que devuelve el SDK es un `*pagath.Error`. Comprueba la clase con `er
 
 | Centinela | Cuándo ocurre | Qué hacer |
 | --- | --- | --- |
-| `ErrValidation` | La solicitud es inválida (422). | Corrige la solicitud con `Problem.Errors`. |
+| `ErrValidation` | La solicitud es inválida (422), también por moneda (`currency_required`, `currency_not_available`). | Corrige la solicitud con `Problem.Errors`. |
 | `ErrAuthentication`, `ErrForbidden` | Credenciales o token rechazados (401), o permiso insuficiente (403). | Revisa credenciales y `Scopes`. |
 | `ErrNotFound` | El recurso no existe (404). | Revisa el id o el número de orden. |
 | `ErrConflict` | La solicitud choca con el estado del recurso (409). | Consulta el recurso antes de decidir. |

@@ -18,7 +18,7 @@ func TestGetReturnsTheOrderWithTheTokenItObtained(t *testing.T) {
 	}
 
 	want := pagath.Order{
-		ID: "o-1", Reference: "R1", WebhookTarget: "bills", Gateway: "future-gateway",
+		ID: "o-1", Reference: "R1", WebhookURL: "https://app.test/hooks", Gateway: "future-gateway",
 		Amount: pagath.MustParseAmount("12.5"), Currency: "CUP",
 		CreationStatus: pagath.CreationStatusCreated, PaymentStatus: pagath.PaymentStatusPending,
 		Link: "https://pay.example/order", QRCode: "payment-qr",

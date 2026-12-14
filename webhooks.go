@@ -81,8 +81,6 @@ type PaymentEventData struct {
 	OrderID string
 	// Reference is the order number of the order.
 	Reference string
-	// WebhookTarget is the webhook target the event was sent to.
-	WebhookTarget string
 	// Gateway is the gateway that processes the payment.
 	Gateway string
 	// Amount is the amount of the order.
@@ -234,7 +232,7 @@ func readPaymentEventData(data map[string]json.RawMessage) (PaymentEventData, er
 	texts := []struct {
 		name  string
 		field *string
-	}{{"orderId", &result.OrderID}, {"reference", &result.Reference}, {"webhookTarget", &result.WebhookTarget}, {"gateway", &result.Gateway}, {"currency", &result.Currency}}
+	}{{"orderId", &result.OrderID}, {"reference", &result.Reference}, {"gateway", &result.Gateway}, {"currency", &result.Currency}}
 	for _, entry := range texts {
 		if *entry.field, err = requiredText(data, entry.name); err != nil {
 			return PaymentEventData{}, err

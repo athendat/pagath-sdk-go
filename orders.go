@@ -40,8 +40,8 @@ type Order struct {
 	ID string
 	// Reference is the order number your application chose when creating the order.
 	Reference string
-	// WebhookTarget is the webhook target that receives the order's events, when one applies.
-	WebhookTarget string
+	// WebhookURL is the URL the order's webhook goes to: the one the order carries or, if it has none, the application's.
+	WebhookURL string
 	// Gateway is the gateway that processes the payment.
 	Gateway string
 	// Amount is the amount to charge.
@@ -82,7 +82,7 @@ func (s *OrdersService) GetByReference(ctx context.Context, reference string) (*
 type orderWire struct {
 	ID             string  `json:"id"`
 	Reference      string  `json:"reference"`
-	WebhookTarget  *string `json:"webhookTarget"`
+	WebhookURL     *string `json:"webhookUrl"`
 	Gateway        *string `json:"gateway"`
 	Amount         Amount  `json:"amount"`
 	Currency       *string `json:"currency"`
@@ -111,7 +111,7 @@ func readOrder(body []byte) (*Order, error) {
 		return nil, err
 	}
 	return &Order{
-		ID: wire.ID, Reference: wire.Reference, WebhookTarget: optionalString(wire.WebhookTarget),
+		ID: wire.ID, Reference: wire.Reference, WebhookURL: optionalString(wire.WebhookURL),
 		Gateway: optionalString(wire.Gateway), Amount: wire.Amount, Currency: optionalString(wire.Currency),
 		CreationStatus: CreationStatus(optionalString(wire.CreationStatus)), PaymentStatus: PaymentStatus(optionalString(wire.PaymentStatus)),
 		Link: optionalString(wire.Link), QRCode: optionalString(wire.QRCode), CreatedAt: createdAt, ExpiresAt: expiresAt,
@@ -133,10 +133,15 @@ type CreateOrderRequest struct {
 	Reference string
 	// Amount is the exact amount to charge. Required: the zero Amount is rejected.
 	Amount Amount
+	// Currency is the currency to charge in, one of the Currencies of the gateway. Optional:
+	// when empty the field is not sent. The SDK does not validate it; Pagath answers
+	// currency_required or currency_not_available.
+	Currency string
 	// Description describes the payment, when the gateway shows one. Optional.
 	Description string
-	// WebhookTarget is the webhook target that receives this order's notices; omit it only when the application has a single target. Optional.
-	WebhookTarget string
+	// WebhookURL is the URL that receives this order's webhook instead of the application's.
+	// The SDK does not validate it, Pagath does. Optional: when empty the field is not sent.
+	WebhookURL string
 	// Gateway is the gateway that processes the payment, by its name. Required.
 	Gateway string
 	// GatewayData is what the gateway needs, serialized as JSON without being inspected.
@@ -144,12 +149,13 @@ type CreateOrderRequest struct {
 }
 
 type createOrderWire struct {
-	Gateway       string `json:"gateway"`
-	Reference     string `json:"reference"`
-	Amount        Amount `json:"amount"`
-	Description   string `json:"description,omitempty"`
-	WebhookTarget string `json:"webhookTarget,omitempty"`
-	GatewayData   any    `json:"gatewayData,omitempty"`
+	Gateway     string `json:"gateway"`
+	Reference   string `json:"reference"`
+	Amount      Amount `json:"amount"`
+	Currency    string `json:"currency,omitempty"`
+	Description string `json:"description,omitempty"`
+	WebhookURL  string `json:"webhookUrl,omitempty"`
+	GatewayData any    `json:"gatewayData,omitempty"`
 }
 
 // Create creates a payment order. It needs the payments:write scope.
@@ -170,8 +176,8 @@ func (s *OrdersService) Create(ctx context.Context, request CreateOrderRequest) 
 		return nil, invalidArgument("Amount is required.")
 	}
 	body, err := json.Marshal(createOrderWire{
-		Gateway: request.Gateway, Reference: request.Reference, Amount: request.Amount,
-		Description: request.Description, WebhookTarget: request.WebhookTarget, GatewayData: request.GatewayData,
+		Gateway: request.Gateway, Reference: request.Reference, Amount: request.Amount, Currency: request.Currency,
+		Description: request.Description, WebhookURL: request.WebhookURL, GatewayData: request.GatewayData,
 	})
 	if err != nil {
 		return nil, invalidArgument("the order could not be serialized: " + err.Error())

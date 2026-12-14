@@ -24,7 +24,7 @@ const (
 		"createdAt":"2026-12-01T10:00:00Z"}`
 	refundJSON = `{"id":"ref_1","reference":"ORD-184","gateway":"transfermovil","amount":0.50,"currency":"CUP",
 		"refundType":"partial","creationStatus":"created","refundStatus":"pending","createdAt":"2026-12-01T11:00:00Z"}`
-	gatewaysJSON = `{"gateways":[{"gateway":"transfermovil","displayName":"Transfermóvil","currency":"CUP",
+	gatewaysJSON = `{"gateways":[{"gateway":"transfermovil","displayName":"Transfermóvil","currencies":["CUP","USD"],
 		"capabilities":{"refunds":true,"refundNotices":true,"requiresCompletion":false,"payerReturns":"none"},
 		"gatewayData":[{"name":"phone","type":"phone","required":true}]}]}`
 	notFoundJSON = `{"type":"https://athendat.site/problems/not_found","title":"Not found","status":404,"code":"order_not_found"}`
@@ -124,9 +124,9 @@ func ExampleGatewaysService_List() {
 		panic(err)
 	}
 	for _, gateway := range gateways {
-		fmt.Println(gateway.Gateway, gateway.Currency, gateway.Capabilities.Refunds, gateway.GatewayData)
+		fmt.Println(gateway.Gateway, gateway.Currencies, gateway.Capabilities.Refunds, gateway.GatewayData)
 	}
-	// Output: transfermovil CUP true [{phone phone true}]
+	// Output: transfermovil [CUP USD] true [{phone phone true}]
 }
 
 func ExampleOrdersService_Create() {
@@ -234,7 +234,7 @@ func ExampleNewWebhookVerifier() {
 	//   body, _ := io.ReadAll(r.Body); event, err := verifier.Verify(body, r.Header)
 	// Here Pagath's signature is simulated.
 	body := []byte(`{"schemaVersion":"v1","eventId":"evt-1","eventType":"payment.succeeded","timestamp":"2026-12-01T10:05:00Z",
-		"data":{"orderId":"ord_1","reference":"ORD-184","webhookTarget":"shop","gateway":"transfermovil",
+		"data":{"orderId":"ord_1","reference":"ORD-184","gateway":"transfermovil",
 		"amount":1.50,"currency":"CUP","paymentStatus":"paid"}}`)
 
 	event, err := verifier.Verify(body, signedHeader(secret, "evt-1", body))

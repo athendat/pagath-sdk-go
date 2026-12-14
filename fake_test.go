@@ -189,7 +189,7 @@ func cancelCaller(cancel context.CancelFunc) reply {
 func testOrder() map[string]any {
 	return map[string]any{
 		"id": "o-1", "reference": "R1", "gateway": "future-gateway", "amount": 12.5, "currency": "CUP",
-		"creationStatus": "created", "paymentStatus": "pending", "webhookTarget": "bills",
+		"creationStatus": "created", "paymentStatus": "pending", "webhookUrl": "https://app.test/hooks",
 		"link": "https://pay.example/order", "qrCode": "payment-qr",
 		"createdAt": "2026-11-01T12:00:00Z", "expiresAt": nil,
 	}
