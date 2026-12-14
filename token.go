@@ -238,7 +238,8 @@ func (o *oauthTokens) request(ctx context.Context) (string, time.Duration, error
 }
 
 // post sends a form to the authorization server and returns the body of a 2xx answer.
-// An error answer is authentication, with the OAuth error (RFC 6749 §5.2, RFC 7009).
+// A 4xx answer is authentication, with the OAuth error (RFC 6749 §5.2, RFC 7009); a 5xx is transport:
+// the server failed, the credentials were not judged.
 func (o *oauthTokens) post(ctx context.Context, path string, form url.Values) ([]byte, error) {
 	target, err := o.authURL.Parse(path)
 	if err != nil {
@@ -295,5 +296,10 @@ func oauthError(response *http.Response, body []byte) *Error {
 	if problem.Detail != "" {
 		message += ": " + problem.Detail
 	}
-	return &Error{Code: CodeAuthentication, Status: response.StatusCode, Problem: problem, message: message + "."}
+	code := CodeAuthentication
+	if response.StatusCode >= 500 {
+		// A server failure (an outage, a proxy's 502 or 522) says nothing about the credentials.
+		code = CodeTransport
+	}
+	return &Error{Code: code, Status: response.StatusCode, Problem: problem, message: message + "."}
 }

@@ -128,8 +128,9 @@ func optionalString(value *string) string {
 
 // CreateOrderRequest is an order to create.
 type CreateOrderRequest struct {
-	// Reference is the order number your application chooses. Save it before sending:
-	// if the outcome is unknown, it is how you find the order again. Required.
+	// Reference is the order number your application chooses: up to 20 characters, unique
+	// in your application and never reused. Save it before sending: if the outcome is
+	// unknown, it is how you find the order again. Required.
 	Reference string
 	// Amount is the exact amount to charge. Required: the zero Amount is rejected.
 	Amount Amount

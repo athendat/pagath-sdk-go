@@ -3,6 +3,7 @@ package pagath_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"testing"
 	"testing/synctest"
@@ -72,6 +73,23 @@ func TestOAuthErrorIsAuthenticationWithTheOAuthCode(t *testing.T) {
 	}
 	if len(fake.sent()) != 0 || len(fake.sentTokens()) != 1 {
 		t.Fatal("an OAuth error was retried or reached the API")
+	}
+}
+
+func TestAuthorizationServerFailureIsTransportNotAuthentication(t *testing.T) {
+	for _, status := range []int{500, 502, 503, 522} {
+		t.Run(fmt.Sprint(status), func(t *testing.T) {
+			fake := newFake()
+			fake.oauth = []reply{respond(status, map[string]string{"Content-Type": "text/html"}, "<html>error</html>")}
+			_, err := fake.client(t).Orders.Get(context.Background(), "o-1")
+			failure := pagathError(t, err, pagath.CodeTransport)
+			if failure.Status != status || errors.Is(err, pagath.ErrAuthentication) {
+				t.Fatalf("got %+v", failure)
+			}
+			if len(fake.sent()) != 0 {
+				t.Fatal("the API was called without a token")
+			}
+		})
 	}
 }
 

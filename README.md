@@ -11,7 +11,7 @@ Cliente de servidor para la API de pagos de Pagath: crea órdenes de pago y devo
 ## Instalación
 
 ```sh
-go get github.com/athendat/pagath-sdk-go@v0.2.0
+go get github.com/athendat/pagath-sdk-go@v1.0.0
 ```
 
 ```go
@@ -205,7 +205,7 @@ Todo error que devuelve el SDK es un `*pagath.Error`. Comprueba la clase con `er
 | `ErrOperationNotSupported`, `ErrGatewayRejected` | La pasarela no admite la operación o la rechazó. | Lee `Problem.Code` y `Problem.Detail`. |
 | `ErrReservationCleanupPending` | Pagath no pudo confirmar que liberó el registro (503). | Consulta y repite con la misma identidad. |
 | `ErrAPIError` | Cualquier otro error de la API. | Usa `Status` y `Problem`. |
-| `ErrTransport` | Una consulta no se completó o no se obtuvo el token. | Reintenta: no cambió nada en Pagath. |
+| `ErrTransport` | Una consulta no se completó o no se obtuvo el token, también cuando el servidor de autorización falla con un 5xx. | Reintenta: no cambió nada en Pagath. |
 | `ErrOutcomeUnknown` | Un POST se envió y no hay respuesta: Pagath pudo ejecutarlo. | Consulta antes de repetir. |
 | `ErrUnreadableResource` | Pagath respondió 2xx, pero el recurso no se puede leer. | La operación se ejecutó: consúltala, no repitas el POST. |
 | `ErrUnsupportedAPIVersion` | Pagath respondió con una versión de API que el SDK no admite. | Actualiza el SDK. Tras un POST, consulta antes de repetir. |
@@ -529,7 +529,7 @@ Cada operación tiene un ejemplo que `go test` compila y ejecuta contra un trans
 
 - API v1 y webhooks v1 (`schemaVersion: "v1"`). El SDK rechaza una respuesta de otra versión de API o un webhook de otro esquema.
 - Go 1.26 o superior.
-- Mientras la versión sea `0.x`, los cambios incompatibles pueden llegar en una versión menor.
+- Desde `1.0.0` el módulo sigue SemVer estricto: los cambios incompatibles solo llegan en una versión mayor, que en Go exige una ruta de módulo nueva (`/v2`).
 
 ## Más información
 
