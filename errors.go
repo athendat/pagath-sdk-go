@@ -9,8 +9,9 @@ type ErrorCode string
 // The error vocabulary of the contract. Each code has a sentinel ([ErrOutcomeUnknown], ...)
 // to compare with [errors.Is].
 const (
-	// CodeOutcomeUnknown: a POST was sent but no answer arrived, so Pagath may have
-	// executed it. Query the resource before retrying; [Error.Recovery] says how.
+	// CodeOutcomeUnknown: a POST was sent but Pagath did not confirm its outcome: no complete
+	// answer arrived, HTTP 504, or HTTP 503 service_unavailable when creating a refund. Pagath
+	// may have executed it. Query the resource before retrying; [Error.Recovery] says how.
 	CodeOutcomeUnknown ErrorCode = "outcome_unknown"
 	// CodeGatewayRejected: the gateway refused the operation (HTTP 422 gateway_rejected, or HTTP 502).
 	CodeGatewayRejected ErrorCode = "gateway_rejected"

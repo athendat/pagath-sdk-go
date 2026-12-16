@@ -11,7 +11,7 @@ Cliente de servidor para la API de pagos de Pagath: crea órdenes de pago y devo
 ## Instalación
 
 ```sh
-go get github.com/athendat/pagath-sdk-go@v1.0.0
+go get github.com/athendat/pagath-sdk-go@v1.0.1
 ```
 
 ```go
@@ -206,7 +206,7 @@ Todo error que devuelve el SDK es un `*pagath.Error`. Comprueba la clase con `er
 | `ErrReservationCleanupPending` | Pagath no pudo confirmar que liberó el registro (503). | Consulta y repite con la misma identidad. |
 | `ErrAPIError` | Cualquier otro error de la API. | Usa `Status` y `Problem`. |
 | `ErrTransport` | Una consulta no se completó o no se obtuvo el token, también cuando el servidor de autorización falla con un 5xx. | Reintenta: no cambió nada en Pagath. |
-| `ErrOutcomeUnknown` | Un POST se envió y no hay respuesta: Pagath pudo ejecutarlo. | Consulta antes de repetir. |
+| `ErrOutcomeUnknown` | Un POST se envió y Pagath no confirmó el resultado: corte de red, `504`, o `503 service_unavailable` al crear una devolución. Pagath pudo ejecutarlo. `Status` distingue los casos: 0 sin respuesta, 504 o 503. | Consulta antes de repetir. |
 | `ErrUnreadableResource` | Pagath respondió 2xx, pero el recurso no se puede leer. | La operación se ejecutó: consúltala, no repitas el POST. |
 | `ErrUnsupportedAPIVersion` | Pagath respondió con una versión de API que el SDK no admite. | Actualiza el SDK. Tras un POST, consulta antes de repetir. |
 | `ErrCancelled` | Tu `context` se canceló o venció su plazo. También coincide con `context.Canceled` o `context.DeadlineExceeded`. | Si era un POST, consulta antes de repetir. |

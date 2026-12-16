@@ -141,17 +141,23 @@ func TestCreateRejectsGatewayDataThatCannotBeSerialized(t *testing.T) {
 }
 
 func TestCreateWithAnUnknownOutcomeCarriesTheOrderNumber(t *testing.T) {
-	cases := map[string]reply{
-		"504":     respond(504, nil, ""),
-		"network": failNetwork(),
+	cases := map[string]struct {
+		script reply
+		status int
+	}{
+		"504":     {respond(504, nil, ""), 504},
+		"network": {failNetwork(), 0},
 	}
-	for name, script := range cases {
-		fake := newFake(script)
+	for name, tc := range cases {
+		fake := newFake(tc.script)
 		_, err := fake.client(t).Orders.Create(context.Background(), createRequest())
 		failure := pagathError(t, err, pagath.CodeOutcomeUnknown)
 		if failure.Operation != pagath.OperationCreateOrder || failure.Recovery == nil || failure.Recovery.Reference != "R1" ||
 			failure.Recovery.IdempotencyKey != "" || !strings.Contains(failure.Error(), "Query the resource by order number 'R1' before retrying") {
 			t.Fatalf("%s: %+v (%v)", name, failure, err)
+		}
+		if failure.Status != tc.status {
+			t.Fatalf("%s: status %d, want %d", name, failure.Status, tc.status)
 		}
 		if len(fake.sent()) != 1 {
 			t.Fatalf("%s: sent %d requests, want no retry", name, len(fake.sent()))

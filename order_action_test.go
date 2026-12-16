@@ -73,6 +73,9 @@ func TestCompleteAndCancelWithAnUnknownOutcomeNameTheOperationAndTheOrder(t *tes
 		if failure.Operation != tc.operation || failure.Recovery == nil || failure.Recovery.ResourceID != "o-1" {
 			t.Fatalf("%s: got operation %q and recovery %+v", name, failure.Operation, failure.Recovery)
 		}
+		if failure.Status != http.StatusGatewayTimeout || failure.Unwrap() != nil {
+			t.Fatalf("%s: status %d and cause %v, want 504 without cause", name, failure.Status, failure.Unwrap())
+		}
 		if failure.Recovery.Reference != "" || failure.Recovery.IdempotencyKey != "" {
 			t.Fatalf("%s: recovery %+v names more than the id", name, failure.Recovery)
 		}

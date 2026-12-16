@@ -145,7 +145,7 @@ func (c call) classify(ctx context.Context, response *http.Response) (*answer, e
 			message: fmt.Sprintf("unsupported Pagath API version '%s'; expected v1.%s", version[0], c.mayHaveExecuted())})
 	}
 	if c.op != nil && response.StatusCode == http.StatusGatewayTimeout {
-		return nil, c.outcomeUnknown(nil)
+		return nil, c.outcomeUnknown(response.StatusCode, nil)
 	}
 	body, err := io.ReadAll(response.Body)
 	if err != nil {
@@ -188,7 +188,7 @@ func (c call) apiError(response *http.Response, body []byte) error {
 	}
 	if c.op != nil && c.op.entry().unavailableIsUncertain && failure.Code == CodeAPIError &&
 		response.StatusCode == http.StatusServiceUnavailable && problem.Code == "service_unavailable" {
-		return c.outcomeUnknown(failure)
+		return c.outcomeUnknown(response.StatusCode, failure)
 	}
 	return failure
 }
@@ -259,8 +259,10 @@ func (c call) cancelled(cause error) *Error {
 	return c.newError(cancelled(cause))
 }
 
-func (c call) outcomeUnknown(cause error) *Error {
-	return c.newError(&Error{Code: CodeOutcomeUnknown, cause: cause,
+// outcomeUnknown is the error of a POST whose outcome is unknown. status is the HTTP
+// status of the answer that makes it unknown, or 0 when no answer was read.
+func (c call) outcomeUnknown(status int, cause error) *Error {
+	return c.newError(&Error{Code: CodeOutcomeUnknown, Status: status, cause: cause,
 		message: fmt.Sprintf("the outcome of %s is unknown: Pagath may have executed it. %s", c.op.name, c.op.recoveryAdvice())})
 }
 
@@ -287,7 +289,7 @@ func (c call) requestFailure(ctx context.Context, cause error) *Error {
 		return c.cancelled(err)
 	}
 	if c.op != nil {
-		return c.outcomeUnknown(cause)
+		return c.outcomeUnknown(0, cause)
 	}
 	return &Error{Code: CodeTransport, message: "the Pagath request could not be completed: " + cause.Error(), cause: cause}
 }

@@ -3,6 +3,7 @@ package pagath_test
 import (
 	"context"
 	"errors"
+	"net/http"
 	"regexp"
 	"strings"
 	"testing"
@@ -98,9 +99,21 @@ func TestRefundsCreateWithAnUnavailableServiceHasAnUnknownOutcome(t *testing.T) 
 		failure.Recovery.IdempotencyKey != "refund-key-1" || failure.Recovery.Reference != "RF1" {
 		t.Fatalf("got %+v recovery %+v", failure, failure.Recovery)
 	}
+	if failure.Status != 503 {
+		t.Fatalf("status %d, want 503", failure.Status)
+	}
 	var cause *pagath.Error
 	if !errors.As(failure.Unwrap(), &cause) || cause.Status != 503 {
 		t.Fatalf("cause %v", failure.Unwrap())
+	}
+}
+
+func TestRefundsCreateWithAGatewayTimeoutHasAnUnknownOutcomeWithoutCause(t *testing.T) {
+	fake := newFake(respond(http.StatusGatewayTimeout, nil, ""))
+	_, err := fake.client(t).Refunds.Create(context.Background(), refundRequest(), "refund-key-1")
+	failure := pagathError(t, err, pagath.CodeOutcomeUnknown)
+	if failure.Status != http.StatusGatewayTimeout || failure.Unwrap() != nil {
+		t.Fatalf("status %d and cause %v, want 504 without cause", failure.Status, failure.Unwrap())
 	}
 }
 
