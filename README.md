@@ -11,7 +11,7 @@ Cliente de servidor para la API de pagos de Pagath: crea órdenes de pago y devo
 ## Instalación
 
 ```sh
-go get github.com/athendat/pagath-sdk-go@v1.0.1
+go get github.com/athendat/pagath-sdk-go@v1.0.2
 ```
 
 ```go
